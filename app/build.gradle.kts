@@ -11,15 +11,31 @@ android {
         applicationId = "com.example.amlichwidget"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "3.0.0"
+        versionCode = 4
+        versionName = "4.0.0"
+        buildConfigField("String", "GITHUB_REPO", "\"duytu1207/AmLichWidget\"")
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    signingConfigs {
+        create("fixed") {
+            storeFile = file("amlich-signing.jks")
+            storePassword = "AmLich2026@Secure"
+            keyAlias = "amlich_key"
+            keyPassword = "AmLich2026@Secure"
+        }
     }
 
     buildTypes {
         debug {
+            signingConfig = signingConfigs.getByName("fixed")
             isMinifyEnabled = false
         }
         release {
+            signingConfig = signingConfigs.getByName("fixed")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

@@ -27,6 +27,7 @@ class MainActivity : Activity() {
     private lateinit var currentStyle: WidgetStyle
     private var isSyncingSwitches = false
     private var isPinDialogOpen = false
+    private var latestRelease: ReleaseInfo? = null
 
     private lateinit var tvStatusBadge: TextView
     private lateinit var previewStage: FrameLayout
@@ -47,6 +48,8 @@ class MainActivity : Activity() {
     private lateinit var swHoliday: Switch
     private lateinit var swShadow: Switch
 
+    private lateinit var tvUpdateStatus: TextView
+    private lateinit var btnCheckUpdate: Button
     private lateinit var btnPrimaryAction: Button
 
     private val pinReceiver = object : BroadcastReceiver() {
@@ -62,7 +65,6 @@ class MainActivity : Activity() {
 
         currentStyle = WidgetPrefs.load(this)
 
-        // Header status & Preview views
         tvStatusBadge = findViewById(R.id.tv_status_badge)
         previewStage = findViewById(R.id.preview_stage)
         previewWidgetBox = findViewById(R.id.preview_widget_box)
@@ -70,7 +72,6 @@ class MainActivity : Activity() {
         tvPreviewLunar = findViewById(R.id.tv_preview_lunar)
         tvPreviewSub = findViewById(R.id.tv_preview_sub)
 
-        // Wallpaper test pills
         wallPills = listOf(
             findViewById(R.id.wall_dark),
             findViewById(R.id.wall_gradient),
@@ -81,7 +82,6 @@ class MainActivity : Activity() {
         }
         applyPreviewWallpaper(0)
 
-        // Background mode pills
         bgPills = listOf(
             findViewById(R.id.bg_0),
             findViewById(R.id.bg_1),
@@ -95,7 +95,6 @@ class MainActivity : Activity() {
             }
         }
 
-        // Color theme pills
         colorPills = listOf(
             findViewById(R.id.color_0),
             findViewById(R.id.color_1),
@@ -108,7 +107,6 @@ class MainActivity : Activity() {
             }
         }
 
-        // Alignment pills
         alignPills = listOf(
             findViewById(R.id.align_0),
             findViewById(R.id.align_1),
@@ -120,7 +118,6 @@ class MainActivity : Activity() {
             }
         }
 
-        // Font size pills
         sizePills = listOf(
             findViewById(R.id.size_0),
             findViewById(R.id.size_1),
@@ -132,7 +129,6 @@ class MainActivity : Activity() {
             }
         }
 
-        // Switches
         swOnlyLunar = findViewById(R.id.sw_only_lunar)
         swSolarDate = findViewById(R.id.sw_solar_date)
         swCanChi = findViewById(R.id.sw_canchi)
@@ -168,7 +164,19 @@ class MainActivity : Activity() {
             updateStyle(currentStyle.copy(showShadow = isChecked))
         }
 
-        // Primary Action Button: Add Widget (only once) OR Update Widget (if already active)
+        tvUpdateStatus = findViewById(R.id.tv_update_status)
+        btnCheckUpdate = findViewById(R.id.btn_check_update)
+        tvUpdateStatus.text = "Phiên bản hiện tại: v${BuildConfig.VERSION_NAME} • Sẵn sàng cập nhật online"
+
+        btnCheckUpdate.setOnClickListener {
+            val pendingRelease = latestRelease
+            if (pendingRelease != null) {
+                startOnlineDownload(pendingRelease)
+            } else {
+                checkOnlineUpdate(silent = false)
+            }
+        }
+
         btnPrimaryAction = findViewById(R.id.btn_pin_widget)
         btnPrimaryAction.setOnClickListener {
             if (hasActiveWidget()) {
@@ -182,7 +190,6 @@ class MainActivity : Activity() {
             }
         }
 
-        // Reset Button
         findViewById<Button>(R.id.btn_reset).setOnClickListener {
             updateStyle(WidgetStyle())
             Toast.makeText(this, "Đã khôi phục giao diện mặc định", Toast.LENGTH_SHORT).show()
@@ -199,6 +206,56 @@ class MainActivity : Activity() {
         updateActionButtonState()
         refreshAllWidgets()
         LunarWidgetProvider.scheduleMidnightUpdate(this)
+        checkOnlineUpdate(silent = true)
+    }
+
+    private fun checkOnlineUpdate(silent: Boolean) {
+        if (!silent) {
+            btnCheckUpdate.isEnabled = false
+            btnCheckUpdate.text = "Đang kiểm tra..."
+            tvUpdateStatus.text = "Đang kết nối GitHub để kiểm tra phiên bản mới..."
+        }
+        AppUpdater.checkForUpdate(this) { hasUpdate, release, message ->
+            btnCheckUpdate.isEnabled = true
+            if (hasUpdate && release != null) {
+                latestRelease = release
+                tvUpdateStatus.text = "$message (Bấm nút bên dưới để tải và cài đè)"
+                tvUpdateStatus.setTextColor(Color.parseColor("#4ADE80"))
+                btnCheckUpdate.text = "Tải & Cài đặt v${release.versionName}"
+                btnCheckUpdate.setBackgroundResource(R.drawable.bg_btn_update)
+            } else {
+                latestRelease = null
+                tvUpdateStatus.text = message
+                tvUpdateStatus.setTextColor(Color.parseColor("#B0B0B0"))
+                btnCheckUpdate.text = "Kiểm tra cập nhật online"
+                btnCheckUpdate.setBackgroundResource(R.drawable.bg_btn_secondary)
+                if (!silent) {
+                    Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    private fun startOnlineDownload(release: ReleaseInfo) {
+        btnCheckUpdate.isEnabled = false
+        btnCheckUpdate.text = "Đang tải... 0%"
+        AppUpdater.downloadAndInstall(
+            context = this,
+            release = release,
+            onProgress = { percent ->
+                if (percent < 100) {
+                    btnCheckUpdate.text = "Đang tải... $percent%"
+                } else {
+                    btnCheckUpdate.isEnabled = true
+                    btnCheckUpdate.text = "Cài đặt lại v${release.versionName}"
+                }
+            },
+            onError = { errMsg ->
+                btnCheckUpdate.isEnabled = true
+                btnCheckUpdate.text = "Thử tải lại v${release.versionName}"
+                Toast.makeText(this, errMsg, Toast.LENGTH_LONG).show()
+            }
+        )
     }
 
     override fun onDestroy() {
@@ -257,7 +314,6 @@ class MainActivity : Activity() {
 
             appWidgetManager.requestPinAppWidget(myProvider, null, successCallback)
 
-            // Tự mở khóa lại nút sau 2 giây nếu người dùng bấm Hủy trên hộp thoại hệ thống
             Handler(Looper.getMainLooper()).postDelayed({
                 isPinDialogOpen = false
                 updateActionButtonState()
@@ -265,7 +321,7 @@ class MainActivity : Activity() {
         } else {
             Toast.makeText(
                 this,
-                "Nhấn giữ màn hình chính > Tiện ích (Widgets) > Lịch Âm Trong Suốt",
+                "Nhấn giữ màn hình chính > Tiện ích (Widgets) > Âm Lịch Widget",
                 Toast.LENGTH_LONG
             ).show()
         }
@@ -317,7 +373,6 @@ class MainActivity : Activity() {
         swShadow.isChecked = currentStyle.showShadow
         isSyncingSwitches = false
 
-        // Render live preview widget
         val (solarText, lunarMain, lunarSub) = LunarCalendar.getTodayInfo(currentStyle.showHoliday)
         tvPreviewSolar.text = solarText
         tvPreviewLunar.text = lunarMain

@@ -1,7 +1,6 @@
-# Âm Lịch Widget Trong Suốt v3.0 (Android)
+# Âm Lịch Widget Trong Suốt v4.0 (Android)
 
-## Các nâng cấp trong phiên bản v3.0
-1. **Chống trùng lặp Widget:** Bấm nhiều lần cũng chỉ thêm duy nhất 1 Widget ra màn hình chính.
-2. **Tự động chuyển trạng thái nút:** Khi Widget đã được bật trên màn hình chính, nút thao tác chuyển thành **"Cập nhật Widget"** thay vì "Thêm Widget ra Màn hình chính".
-3. **Chế độ chỉ hiển thị `dd/mm Âm lịch`:** Thêm công tắc ẩn Thứ, Ngày dương lịch và Can Chi để chỉ hiện duy nhất ngày tháng Âm lịch.
-4. **Ghim khung xem trước (Sticky Live Preview):** Khung xem trước và thanh thử nền được ghim cố định ở nửa trên màn hình ngay cả khi kéo cuộn các mục tùy chỉnh bên dưới.
+## Nâng cấp trong phiên bản v4.0
+1. **Ẩn hoàn toàn tên App dưới Widget trên điện thoại Vivo (Funtouch OS / OriginOS):** Sử dụng nhãn không độ rộng (`&#8203;`) cho `<application>` và `<receiver>` trong khi giữ nguyên tên hiển thị cho biểu tượng ứng dụng chính.
+2. **Cài đè trực tiếp không cần xóa bản cũ:** Tích hợp chứng chỉ ký số cố định (`app/amlich-signing.jks`) cho mọi bản build nên các phiên bản sau luôn cùng chữ ký và cài đè mượt mà.
+3. **Cập nhật Online ngay trong ứng dụng:** Tự động kiểm tra bản phát hành mới nhất từ GitHub Releases (`duytu1207/AmLichWidget`), tải gói `.apk` trực tiếp và mở trình cài đặt cập nhật đè ngay trong app.

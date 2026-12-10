@@ -89,22 +89,18 @@ class LunarWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.tv_lunar_main, lunarMain)
             views.setTextViewText(R.id.tv_lunar_sub, lunarSub)
 
-            // Nền widget
             views.setInt(R.id.widget_root, "setBackgroundResource", style.getBackgroundRes())
 
-            // Màu chữ
             val (solarColor, lunarColor, subColor) = style.getColors()
             views.setTextColor(R.id.tv_solar_date, solarColor)
             views.setTextColor(R.id.tv_lunar_main, lunarColor)
             views.setTextColor(R.id.tv_lunar_sub, subColor)
 
-            // Cỡ chữ
             val (solarSize, lunarSize, subSize) = style.getTextSizesSp()
             views.setTextViewTextSize(R.id.tv_solar_date, TypedValue.COMPLEX_UNIT_SP, solarSize)
             views.setTextViewTextSize(R.id.tv_lunar_main, TypedValue.COMPLEX_UNIT_SP, lunarSize)
             views.setTextViewTextSize(R.id.tv_lunar_sub, TypedValue.COMPLEX_UNIT_SP, subSize)
 
-            // Căn lề
             val containerGravity = style.getContainerGravity()
             val textGravity = style.getHorizontalGravity()
             views.setInt(R.id.widget_root, "setGravity", containerGravity)
@@ -112,7 +108,6 @@ class LunarWidgetProvider : AppWidgetProvider() {
             views.setInt(R.id.tv_lunar_main, "setGravity", textGravity)
             views.setInt(R.id.tv_lunar_sub, "setGravity", textGravity)
 
-            // Ẩn/hiện dòng Thứ, Ngày dương lịch và dòng Can Chi
             views.setViewVisibility(
                 R.id.tv_solar_date,
                 if (style.showSolarDate) View.VISIBLE else View.GONE
@@ -122,7 +117,6 @@ class LunarWidgetProvider : AppWidgetProvider() {
                 if (style.showCanChi) View.VISIBLE else View.GONE
             )
 
-            // Chạm vào widget để mở bảng tùy chỉnh
             val intent = Intent(context, MainActivity::class.java)
             val pendingIntent = PendingIntent.getActivity(
                 context,

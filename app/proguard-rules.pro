@@ -1,2 +1,2 @@
--keep class com.example.amlichwidget.LunarWidgetProvider { *; }
--keep class com.example.amlichwidget.LunarCalendar { *; }
+-keep class com.example.amlichwidget.** { *; }
+-keep class androidx.core.content.FileProvider { *; }

@@ -5,10 +5,10 @@ import android.graphics.Color
 import android.view.Gravity
 
 data class WidgetStyle(
-    val bgMode: Int = 0,          // 0: Trong suốt 100%, 1: Mờ tối 25%, 2: Mờ tối 55%, 3: Kính sáng 25%, 4: Kính sáng 60%
-    val colorTheme: Int = 0,      // 0: Trắng & Vàng, 1: Trắng tối giản, 2: Đen & Đỏ son, 3: Xanh ngọc & Trắng
-    val alignment: Int = 0,       // 0: Căn trái, 1: Căn giữa, 2: Căn phải
-    val textSize: Int = 1,        // 0: Nhỏ gọn, 1: Tiêu chuẩn, 2: Lớn rõ nét
+    val bgMode: Int = 0,
+    val colorTheme: Int = 0,
+    val alignment: Int = 0,
+    val textSize: Int = 1,
     val showShadow: Boolean = true,
     val showSolarDate: Boolean = true,
     val showCanChi: Boolean = true,
