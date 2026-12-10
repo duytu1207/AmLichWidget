@@ -2,9 +2,9 @@
 <resources>
     <style name="Theme.AmLichWidget" parent="android:Theme.Material.NoActionBar">
         <item name="android:colorPrimary">#8E1616</item>
-        <item name="android:colorPrimaryDark">#111317</item>
+        <item name="android:colorPrimaryDark">#15181E</item>
         <item name="android:colorAccent">#FFD54F</item>
-        <item name="android:statusBarColor">#111317</item>
-        <item name="android:navigationBarColor">#111317</item>
+        <item name="android:statusBarColor">#15181E</item>
+        <item name="android:navigationBarColor">#15181E</item>
     </style>
 </resources>

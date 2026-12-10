@@ -41,6 +41,7 @@ class LunarWidgetProvider : AppWidgetProvider() {
         super.onReceive(context, intent)
         val action = intent.action
         if (action == ACTION_MIDNIGHT_UPDATE ||
+            action == ACTION_WIDGET_PINNED ||
             action == Intent.ACTION_DATE_CHANGED ||
             action == Intent.ACTION_TIME_CHANGED ||
             action == Intent.ACTION_TIMEZONE_CHANGED ||
@@ -55,11 +56,18 @@ class LunarWidgetProvider : AppWidgetProvider() {
             } else {
                 scheduleMidnightUpdate(context)
             }
+            if (action == ACTION_WIDGET_PINNED) {
+                context.sendBroadcast(
+                    Intent(ACTION_UI_STATE_CHANGED).setPackage(context.packageName)
+                )
+            }
         }
     }
 
     companion object {
         const val ACTION_MIDNIGHT_UPDATE = "com.example.amlichwidget.ACTION_MIDNIGHT_UPDATE"
+        const val ACTION_WIDGET_PINNED = "com.example.amlichwidget.ACTION_WIDGET_PINNED"
+        const val ACTION_UI_STATE_CHANGED = "com.example.amlichwidget.ACTION_UI_STATE_CHANGED"
         private const val ALARM_REQUEST_CODE = 1001
 
         fun updateAppWidget(
@@ -104,7 +112,11 @@ class LunarWidgetProvider : AppWidgetProvider() {
             views.setInt(R.id.tv_lunar_main, "setGravity", textGravity)
             views.setInt(R.id.tv_lunar_sub, "setGravity", textGravity)
 
-            // Ẩn/hiện dòng Can Chi
+            // Ẩn/hiện dòng Thứ, Ngày dương lịch và dòng Can Chi
+            views.setViewVisibility(
+                R.id.tv_solar_date,
+                if (style.showSolarDate) View.VISIBLE else View.GONE
+            )
             views.setViewVisibility(
                 R.id.tv_lunar_sub,
                 if (style.showCanChi) View.VISIBLE else View.GONE
