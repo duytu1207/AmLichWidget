@@ -4,14 +4,14 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/bg_widget_transparent"
-    android:gravity="center_vertical"
+    android:gravity="center_vertical|start"
     android:orientation="vertical"
     android:paddingHorizontal="16dp"
     android:paddingVertical="10dp">
 
     <TextView
         android:id="@+id/tv_solar_date"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:shadowColor="#CC000000"
         android:shadowDx="1"
@@ -23,7 +23,7 @@
 
     <TextView
         android:id="@+id/tv_lunar_main"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
         android:shadowColor="#CC000000"
@@ -37,7 +37,7 @@
 
     <TextView
         android:id="@+id/tv_lunar_sub"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
         android:shadowColor="#CC000000"

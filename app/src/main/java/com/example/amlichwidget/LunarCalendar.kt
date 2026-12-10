@@ -12,7 +12,8 @@ data class LunarDate(
     val year: Int,
     val isLeap: Boolean,
     val yearCanChi: String,
-    val dayCanChi: String
+    val dayCanChi: String,
+    val holidayName: String?
 )
 
 object LunarCalendar {
@@ -20,7 +21,7 @@ object LunarCalendar {
     private val CHI = arrayOf("Tý", "Sửu", "Dần", "Mão", "Thìn", "Tỵ", "Ngọ", "Mùi", "Thân", "Dậu", "Tuất", "Hợi")
     private val THU = arrayOf("Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy")
 
-    fun getTodayInfo(): Triple<String, String, String> {
+    fun getTodayInfo(showHoliday: Boolean = true): Triple<String, String, String> {
         val cal = Calendar.getInstance(TimeZone.getTimeZone("GMT+7"))
         val dd = cal.get(Calendar.DAY_OF_MONTH)
         val mm = cal.get(Calendar.MONTH) + 1
@@ -29,12 +30,36 @@ object LunarCalendar {
 
         val lunar = convertSolar2Lunar(dd, mm, yy, 7.0)
         val leapText = if (lunar.isLeap) " (Nhuận)" else ""
+        val holidaySuffix = if (showHoliday && lunar.holidayName != null) " • ${lunar.holidayName}" else ""
 
         val solarText = "$dayOfWeek, %02d/%02d/%d".format(dd, mm, yy)
-        val lunarMain = "%02d/%02d Âm lịch$leapText".format(lunar.day, lunar.month)
+        val lunarMain = "%02d/%02d Âm lịch$leapText$holidaySuffix".format(lunar.day, lunar.month)
         val lunarSub = "Năm ${lunar.yearCanChi} • Ngày ${lunar.dayCanChi}"
 
         return Triple(solarText, lunarMain, lunarSub)
+    }
+
+    private fun getHolidayName(day: Int, month: Int, isLeap: Boolean): String? {
+        if (!isLeap) {
+            when (month to day) {
+                1 to 1 -> return "Tết Nguyên Đán"
+                1 to 2 -> return "Mùng 2 Tết"
+                1 to 3 -> return "Mùng 3 Tết"
+                1 to 15 -> return "Rằm tháng Giêng"
+                3 to 10 -> return "Giỗ Tổ Hùng Vương"
+                4 to 15 -> return "Lễ Phật Đản"
+                5 to 5 -> return "Tết Đoan Ngọ"
+                7 to 15 -> return "Lễ Vu Lan"
+                8 to 15 -> return "Tết Trung Thu"
+                12 to 23 -> return "Ông Công Ông Táo"
+                12 to 30 -> return "Giao Thừa"
+            }
+        }
+        return when (day) {
+            1 -> "Mùng 1"
+            15 -> "Ngày Rằm"
+            else -> null
+        }
     }
 
     private fun jdFromDate(dd: Int, mm: Int, yy: Int): Int {
@@ -148,9 +173,11 @@ object LunarCalendar {
             lunarYear -= 1
         }
 
+        val isLeap = lunarLeap == 1
         val yearCanChi = "${CAN[(lunarYear + 6) % 10]} ${CHI[(lunarYear + 8) % 12]}"
         val dayCanChi = "${CAN[(dayNumber + 9) % 10]} ${CHI[(dayNumber + 1) % 12]}"
+        val holiday = getHolidayName(lunarDay, lunarMonth, isLeap)
 
-        return LunarDate(lunarDay, lunarMonth, lunarYear, lunarLeap == 1, yearCanChi, dayCanChi)
+        return LunarDate(lunarDay, lunarMonth, lunarYear, isLeap, yearCanChi, dayCanChi, holiday)
     }
 }

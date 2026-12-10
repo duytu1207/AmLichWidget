@@ -1,22 +1,10 @@
-# Âm Lịch Widget Trong Suốt (Android)
+# Âm Lịch Widget Trong Suốt v2.0 (Android)
 
-Dự án Android hoàn chỉnh chứa thuật toán **Âm lịch Hồ Ngọc Đức** (chạy offline 100%, chuẩn múi giờ Việt Nam UTC+7, tự tính Can Chi và tháng nhuận) cùng Widget màn hình chính hỗ trợ 3 mức độ trong suốt:
-- **Trong suốt 100%** (chữ trắng đổ bóng sắc nét)
-- **Kính mờ tối 25%** (dễ đọc trên hình nền sáng)
-- **Kính mờ tối 50%** (tương phản cao)
+Phiên bản nâng cấp toàn diện với **bộ tùy chỉnh giao diện trực quan**, **cơ chế hẹn giờ nhảy ngày chính xác lúc 00:00** và **tối ưu dung lượng siêu nhẹ (~900 KB)**.
 
----
-
-## Cách 1: Xuất file `.apk` tự động trên Cloud (Không cần cài Android Studio)
-1. Giải nén file `.zip` này.
-2. Tạo một Repository mới (Public hoặc Private) trên **GitHub.com** và tải toàn bộ thư mục bên trong lên.
-3. Chuyển sang tab **Actions** trên GitHub -> chọn **Build Android APK** -> nhấn **Run workflow**.
-4. Đợi khoảng 2 phút, tải tệp **`AmLichWidget-debug-apk`** về và cài đặt thẳng lên điện thoại Android.
-
----
-
-## Cách 2: Biên dịch `.apk` trực tiếp trên máy tính bằng Android Studio
-1. Giải nén file `.zip` này.
-2. Mở **Android Studio** -> **Open** -> chọn thư mục `AmLichWidget`.
-3. Đợi Gradle đồng bộ xong -> trên thanh menu chọn **Build** -> **Build Bundle(s) / APK(s)** -> **Build APK(s)**.
-4. Lấy file `app-debug.apk` tại `app/build/outputs/apk/debug/app-debug.apk` và cài lên điện thoại.
+## Tính năng mới trong v2.0
+1. **Khung xem trước trực tiếp (Live Preview):** Thử trực tiếp Widget trên 3 nền giả lập (Nền tối, Nền màu, Nền sáng) ngay trong ứng dụng.
+2. **5 chế độ nền:** Trong suốt 100%, Mờ tối 25%, Mờ tối 55%, Kính sáng 25%, Kính sáng 60%.
+3. **4 bảng màu chữ:** Trắng & Vàng kim, Trắng tối giản, Đen & Đỏ son, Xanh ngọc & Trắng.
+4. **Tùy biến bố cục:** Căn lề (Trái / Giữa / Phải), 3 mức cỡ chữ, bật/tắt đổ bóng chữ, bật/tắt dòng Can Chi, tự động nhắc ngày Rằm, Mùng 1 & Lễ Tết.
+5. **Nhảy ngày chính xác lúc 00:00:** Tự động đặt lịch cập nhật vào đúng `00:00:01` mỗi ngày theo múi giờ Việt Nam (`GMT+7`), tự khôi phục sau khi khởi động lại máy.
