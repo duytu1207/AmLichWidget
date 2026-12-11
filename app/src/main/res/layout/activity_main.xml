@@ -1,528 +1,531 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/rootLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#111317"
+    android:background="#121212"
     android:orientation="vertical">
 
-    <!-- PINNED TOP AREA: Header + Live Preview + Wallpaper Switcher -->
+    <!-- Header cố định (tự động cộng padding tránh thanh trạng thái) -->
     <LinearLayout
+        android:id="@+id/headerContainer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#15181E"
-        android:elevation="6dp"
-        android:orientation="vertical"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
         android:paddingHorizontal="16dp"
         android:paddingTop="12dp"
-        android:paddingBottom="12dp">
+        android:paddingBottom="10dp">
 
-        <!-- Title & Active Status Badge -->
         <LinearLayout
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:layout_weight="1"
+            android:orientation="vertical">
 
             <TextView
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:text="Âm Lịch Widget"
                 android:textColor="#FFFFFF"
-                android:textSize="19sp"
+                android:textSize="20sp"
                 android:textStyle="bold" />
 
             <TextView
-                android:id="@+id/tv_status_badge"
+                android:id="@+id/tvWidgetStatus"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="○ Chưa thêm ra màn hình"
-                android:textColor="#8E95A5"
-                android:textSize="12sp" />
+                android:layout_marginTop="2dp"
+                android:text="• Đang bật trên màn hình"
+                android:textColor="#4ADE80"
+                android:textSize="12sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Pinned Live Preview Stage -->
-        <FrameLayout
-            android:id="@+id/preview_stage"
-            android:layout_width="match_parent"
-            android:layout_height="116dp"
-            android:layout_marginTop="10dp"
-            android:background="@drawable/bg_preview_dark"
-            android:padding="12dp">
-
-            <LinearLayout
-                android:id="@+id/preview_widget_box"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:background="@drawable/bg_widget_transparent"
-                android:gravity="center_vertical|start"
-                android:orientation="vertical"
-                android:paddingHorizontal="16dp"
-                android:paddingVertical="8dp">
-
-                <TextView
-                    android:id="@+id/tv_preview_solar"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:textColor="#E6FFFFFF"
-                    android:textSize="13sp" />
-
-                <TextView
-                    android:id="@+id/tv_preview_lunar"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:textColor="#FFFFFF"
-                    android:textSize="22sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tv_preview_sub"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:textColor="#FFD54F"
-                    android:textSize="13sp" />
-            </LinearLayout>
-        </FrameLayout>
-
-        <!-- Wallpaper simulation selector -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp"
-                android:text="Thử nền:"
-                android:textColor="#8E95A5"
-                android:textSize="12sp" />
-
-            <TextView
-                android:id="@+id/wall_dark"
-                android:layout_width="0dp"
-                android:layout_height="30dp"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:text="Nền tối"
-                android:textSize="12sp" />
-
-            <TextView
-                android:id="@+id/wall_gradient"
-                android:layout_width="0dp"
-                android:layout_height="30dp"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:text="Nền màu"
-                android:textSize="12sp" />
-
-            <TextView
-                android:id="@+id/wall_light"
-                android:layout_width="0dp"
-                android:layout_height="30dp"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:text="Nền sáng"
-                android:textSize="12sp" />
-        </LinearLayout>
+        <Button
+            android:id="@+id/btnCheckUpdate"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:paddingHorizontal="12dp"
+            android:stateListAnimator="@null"
+            android:text="Cập nhật v5.0"
+            android:textAllCaps="false"
+            android:textColor="#E2E8F0"
+            android:textSize="12sp" />
     </LinearLayout>
 
-    <!-- Divider -->
-    <View
+    <!-- Khung xem trước tách 2 lớp: Lớp hình nền điện thoại + Lớp Widget -->
+    <FrameLayout
+        android:id="@+id/previewWallpaperContainer"
         android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="#262A33" />
+        android:layout_height="148dp"
+        android:layout_marginHorizontal="16dp"
+        android:padding="14dp">
 
-    <!-- SCROLLABLE CUSTOMIZATION CONTROLS -->
+        <LinearLayout
+            android:id="@+id/previewWidgetCard"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center_vertical|start"
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="12dp">
+
+            <TextView
+                android:id="@+id/tvPreviewSolar"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Thứ Sáu, 11/12/2026"
+                android:textColor="#CBD5E1"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/tvPreviewLunar"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="03/11 Âm lịch"
+                android:textColor="#FACC15"
+                android:textSize="26sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- Thanh chọn Thử nền -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="12dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="10dp"
+            android:text="Thử nền:"
+            android:textColor="#94A3B8"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btnTestDark"
+            android:layout_width="0dp"
+            android:layout_height="38dp"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:stateListAnimator="@null"
+            android:text="Nền tối"
+            android:textAllCaps="false"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btnTestColor"
+            android:layout_width="0dp"
+            android:layout_height="38dp"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:stateListAnimator="@null"
+            android:text="Nền màu"
+            android:textAllCaps="false"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btnTestLight"
+            android:layout_width="0dp"
+            android:layout_height="38dp"
+            android:layout_weight="1"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:stateListAnimator="@null"
+            android:text="Nền sáng"
+            android:textAllCaps="false"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <!-- Vùng cuộn các thẻ cấu hình -->
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
         android:clipToPadding="false"
-        android:padding="16dp">
+        android:paddingHorizontal="16dp"
+        android:paddingBottom="24dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <!-- Section 1: Background Opacity -->
+            <!-- Mục 1: Chế độ nền Widget -->
             <LinearLayout
+                android:id="@+id/cardBgMode"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_card"
+                android:layout_marginBottom="12dp"
                 android:orientation="vertical"
                 android:padding="14dp">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
                     android:text="1. Chế độ nền Widget"
                     android:textColor="#FFFFFF"
-                    android:textSize="14sp"
+                    android:textSize="15sp"
                     android:textStyle="bold" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginBottom="8dp"
                     android:orientation="horizontal">
 
-                    <TextView
-                        android:id="@+id/bg_0"
+                    <Button
+                        android:id="@+id/btnBgTransparent"
                         android:layout_width="0dp"
-                        android:layout_height="38dp"
+                        android:layout_height="40dp"
                         android:layout_marginEnd="6dp"
-                        android:layout_weight="1"
-                        android:gravity="center"
+                        android:layout_weight="1.15"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:stateListAnimator="@null"
                         android:text="Trong suốt 100%"
+                        android:textAllCaps="false"
                         android:textSize="12sp" />
 
-                    <TextView
-                        android:id="@+id/bg_1"
+                    <Button
+                        android:id="@+id/btnBgDark25"
                         android:layout_width="0dp"
-                        android:layout_height="38dp"
+                        android:layout_height="40dp"
                         android:layout_marginEnd="6dp"
-                        android:layout_weight="1"
-                        android:gravity="center"
+                        android:layout_weight="0.95"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:stateListAnimator="@null"
                         android:text="Mờ tối 25%"
+                        android:textAllCaps="false"
                         android:textSize="12sp" />
 
-                    <TextView
-                        android:id="@+id/bg_2"
+                    <Button
+                        android:id="@+id/btnBgDark55"
                         android:layout_width="0dp"
-                        android:layout_height="38dp"
-                        android:layout_weight="1"
-                        android:gravity="center"
+                        android:layout_height="40dp"
+                        android:layout_weight="0.95"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:stateListAnimator="@null"
                         android:text="Mờ tối 55%"
+                        android:textAllCaps="false"
                         android:textSize="12sp" />
                 </LinearLayout>
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
                     android:orientation="horizontal">
 
-                    <TextView
-                        android:id="@+id/bg_3"
+                    <Button
+                        android:id="@+id/btnBgLight25"
                         android:layout_width="0dp"
-                        android:layout_height="38dp"
-                        android:layout_marginEnd="6dp"
+                        android:layout_height="40dp"
+                        android:layout_marginEnd="8dp"
                         android:layout_weight="1"
-                        android:gravity="center"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:stateListAnimator="@null"
                         android:text="Kính sáng 25%"
-                        android:textSize="12sp" />
+                        android:textAllCaps="false"
+                        android:textSize="13sp" />
 
-                    <TextView
-                        android:id="@+id/bg_4"
+                    <Button
+                        android:id="@+id/btnBgLight60"
                         android:layout_width="0dp"
-                        android:layout_height="38dp"
+                        android:layout_height="40dp"
                         android:layout_weight="1"
-                        android:gravity="center"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:stateListAnimator="@null"
                         android:text="Kính sáng 60%"
-                        android:textSize="12sp" />
+                        android:textAllCaps="false"
+                        android:textSize="13sp" />
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Section 2: Text Color Scheme -->
+            <!-- Mục 2: Bảng màu chữ -->
             <LinearLayout
+                android:id="@+id/cardColorMode"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/bg_card"
+                android:layout_marginBottom="12dp"
                 android:orientation="vertical"
                 android:padding="14dp">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
                     android:text="2. Bảng màu chữ"
                     android:textColor="#FFFFFF"
-                    android:textSize="14sp"
+                    android:textSize="15sp"
                     android:textStyle="bold" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginBottom="8dp"
                     android:orientation="horizontal">
 
-                    <TextView
-                        android:id="@+id/color_0"
+                    <Button
+                        android:id="@+id/btnColorWhiteGold"
                         android:layout_width="0dp"
-                        android:layout_height="38dp"
-                        android:layout_marginEnd="6dp"
+                        android:layout_height="40dp"
+                        android:layout_marginEnd="8dp"
                         android:layout_weight="1"
-                        android:gravity="center"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:stateListAnimator="@null"
                         android:text="Trắng &amp; Vàng"
-                        android:textSize="12sp" />
+                        android:textAllCaps="false"
+                        android:textSize="13sp" />
 
-                    <TextView
-                        android:id="@+id/color_1"
+                    <Button
+                        android:id="@+id/btnColorWhiteMinimal"
                         android:layout_width="0dp"
-                        android:layout_height="38dp"
+                        android:layout_height="40dp"
                         android:layout_weight="1"
-                        android:gravity="center"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:stateListAnimator="@null"
                         android:text="Trắng tối giản"
-                        android:textSize="12sp" />
+                        android:textAllCaps="false"
+                        android:textSize="13sp" />
                 </LinearLayout>
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
                     android:orientation="horizontal">
 
-                    <TextView
-                        android:id="@+id/color_2"
+                    <Button
+                        android:id="@+id/btnColorBlackRed"
                         android:layout_width="0dp"
-                        android:layout_height="38dp"
-                        android:layout_marginEnd="6dp"
+                        android:layout_height="40dp"
+                        android:layout_marginEnd="8dp"
                         android:layout_weight="1"
-                        android:gravity="center"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:stateListAnimator="@null"
                         android:text="Đen &amp; Đỏ son"
-                        android:textSize="12sp" />
+                        android:textAllCaps="false"
+                        android:textSize="13sp" />
 
-                    <TextView
-                        android:id="@+id/color_3"
+                    <Button
+                        android:id="@+id/btnColorTealWhite"
                         android:layout_width="0dp"
-                        android:layout_height="38dp"
+                        android:layout_height="40dp"
                         android:layout_weight="1"
-                        android:gravity="center"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:stateListAnimator="@null"
                         android:text="Xanh ngọc &amp; Trắng"
-                        android:textSize="12sp" />
+                        android:textAllCaps="false"
+                        android:textSize="13sp" />
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Section 3: Alignment & Size -->
+            <!-- Mục 3: Căn lề & Kích thước chữ -->
             <LinearLayout
+                android:id="@+id/cardLayoutMode"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/bg_card"
+                android:layout_marginBottom="12dp"
                 android:orientation="vertical"
                 android:padding="14dp">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
                     android:text="3. Căn lề &amp; Kích thước chữ"
                     android:textColor="#FFFFFF"
-                    android:textSize="14sp"
+                    android:textSize="15sp"
                     android:textStyle="bold" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginBottom="8dp"
                     android:orientation="horizontal">
 
-                    <TextView
-                        android:id="@+id/align_0"
+                    <Button
+                        android:id="@+id/btnAlignLeft"
                         android:layout_width="0dp"
-                        android:layout_height="36dp"
-                        android:layout_marginEnd="6dp"
+                        android:layout_height="40dp"
+                        android:layout_marginEnd="8dp"
                         android:layout_weight="1"
-                        android:gravity="center"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:stateListAnimator="@null"
                         android:text="Căn trái"
-                        android:textSize="12sp" />
+                        android:textAllCaps="false"
+                        android:textSize="13sp" />
 
-                    <TextView
-                        android:id="@+id/align_1"
+                    <Button
+                        android:id="@+id/btnAlignCenter"
                         android:layout_width="0dp"
-                        android:layout_height="36dp"
-                        android:layout_marginEnd="6dp"
+                        android:layout_height="40dp"
+                        android:layout_marginEnd="8dp"
                         android:layout_weight="1"
-                        android:gravity="center"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:stateListAnimator="@null"
                         android:text="Căn giữa"
-                        android:textSize="12sp" />
+                        android:textAllCaps="false"
+                        android:textSize="13sp" />
 
-                    <TextView
-                        android:id="@+id/align_2"
+                    <Button
+                        android:id="@+id/btnAlignRight"
                         android:layout_width="0dp"
-                        android:layout_height="36dp"
+                        android:layout_height="40dp"
                         android:layout_weight="1"
-                        android:gravity="center"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:stateListAnimator="@null"
                         android:text="Căn phải"
-                        android:textSize="12sp" />
+                        android:textAllCaps="false"
+                        android:textSize="13sp" />
                 </LinearLayout>
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
                     android:orientation="horizontal">
 
-                    <TextView
-                        android:id="@+id/size_0"
+                    <Button
+                        android:id="@+id/btnSizeSmall"
                         android:layout_width="0dp"
-                        android:layout_height="36dp"
-                        android:layout_marginEnd="6dp"
+                        android:layout_height="40dp"
+                        android:layout_marginEnd="8dp"
                         android:layout_weight="1"
-                        android:gravity="center"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:stateListAnimator="@null"
                         android:text="Nhỏ gọn"
-                        android:textSize="12sp" />
+                        android:textAllCaps="false"
+                        android:textSize="13sp" />
 
-                    <TextView
-                        android:id="@+id/size_1"
+                    <Button
+                        android:id="@+id/btnSizeMedium"
                         android:layout_width="0dp"
-                        android:layout_height="36dp"
-                        android:layout_marginEnd="6dp"
+                        android:layout_height="40dp"
+                        android:layout_marginEnd="8dp"
                         android:layout_weight="1"
-                        android:gravity="center"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:stateListAnimator="@null"
                         android:text="Tiêu chuẩn"
-                        android:textSize="12sp" />
+                        android:textAllCaps="false"
+                        android:textSize="13sp" />
 
-                    <TextView
-                        android:id="@+id/size_2"
+                    <Button
+                        android:id="@+id/btnSizeLarge"
                         android:layout_width="0dp"
-                        android:layout_height="36dp"
+                        android:layout_height="40dp"
                         android:layout_weight="1"
-                        android:gravity="center"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:stateListAnimator="@null"
                         android:text="Lớn rõ nét"
-                        android:textSize="12sp" />
+                        android:textAllCaps="false"
+                        android:textSize="13sp" />
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Section 4: Display Options -->
+            <!-- Mục 4: Tùy chọn hiển thị -->
             <LinearLayout
+                android:id="@+id/cardDisplayOption"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/bg_card"
                 android:orientation="vertical"
                 android:padding="14dp">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
                     android:text="4. Tùy chọn hiển thị"
                     android:textColor="#FFFFFF"
-                    android:textSize="14sp"
+                    android:textSize="15sp"
                     android:textStyle="bold" />
 
-                <Switch
-                    android:id="@+id/sw_only_lunar"
-                    android:layout_width="match_parent"
-                    android:layout_height="44dp"
-                    android:layout_marginTop="6dp"
-                    android:text="Chỉ hiển thị dd/mm Âm lịch (ẩn Thứ, Ngày)"
-                    android:textColor="#FFD54F"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-
-                <Switch
-                    android:id="@+id/sw_solar_date"
-                    android:layout_width="match_parent"
-                    android:layout_height="42dp"
-                    android:text="Hiển thị Thứ &amp; Ngày dương lịch"
-                    android:textColor="#E0E0E0"
-                    android:textSize="13sp" />
-
-                <Switch
-                    android:id="@+id/sw_canchi"
-                    android:layout_width="match_parent"
-                    android:layout_height="42dp"
-                    android:text="Hiển thị Can Chi năm &amp; ngày"
-                    android:textColor="#E0E0E0"
-                    android:textSize="13sp" />
-
-                <Switch
-                    android:id="@+id/sw_holiday"
-                    android:layout_width="match_parent"
-                    android:layout_height="42dp"
-                    android:text="Nhắc ngày Rằm, Mùng 1 &amp; Lễ Tết"
-                    android:textColor="#E0E0E0"
-                    android:textSize="13sp" />
-
-                <Switch
-                    android:id="@+id/sw_shadow"
-                    android:layout_width="match_parent"
-                    android:layout_height="42dp"
-                    android:text="Đổ bóng chữ (nổi bật trên nền ảnh)"
-                    android:textColor="#E0E0E0"
-                    android:textSize="13sp" />
-            </LinearLayout>
-
-            <!-- Section 5: Online OTA Update -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/bg_card"
-                android:orientation="vertical"
-                android:padding="14dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="5. Cập nhật ứng dụng trực tuyến (Online)"
-                    android:textColor="#FFFFFF"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tv_update_status"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:text="Phiên bản hiện tại: v4.0.0"
-                    android:textColor="#B0B0B0"
-                    android:textSize="12sp" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                <Button
-                    android:id="@+id/btn_check_update"
-                    android:layout_width="match_parent"
-                    android:layout_height="42dp"
-                    android:layout_marginTop="10dp"
-                    android:background="@drawable/bg_btn_secondary"
-                    android:text="Kiểm tra cập nhật online"
-                    android:textAllCaps="false"
-                    android:textColor="#FFFFFF"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Chỉ hiển thị dd/mm Âm lịch"
+                            android:textColor="#F1F5F9"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Ẩn dòng Thứ, Ngày dương lịch phía trên"
+                            android:textColor="#94A3B8"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <Switch
+                        android:id="@+id/switchOnlyLunar"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+                </LinearLayout>
             </LinearLayout>
-
-            <Button
-                android:id="@+id/btn_reset"
-                android:layout_width="match_parent"
-                android:layout_height="42dp"
-                android:layout_marginTop="12dp"
-                android:layout_marginBottom="8dp"
-                android:background="@drawable/bg_btn_secondary"
-                android:text="Đặt lại giao diện mặc định"
-                android:textAllCaps="false"
-                android:textColor="#B0B0B0"
-                android:textSize="13sp" />
 
         </LinearLayout>
     </ScrollView>
 
-    <!-- PINNED BOTTOM ACTION BAR -->
+    <!-- Thanh nút Cập nhật cố định đáy (tự động cộng padding tránh thanh điều hướng) -->
     <LinearLayout
+        android:id="@+id/bottomBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#15181E"
-        android:elevation="8dp"
+        android:background="#121212"
         android:paddingHorizontal="16dp"
-        android:paddingVertical="10dp">
+        android:paddingTop="10dp"
+        android:paddingBottom="14dp">
 
         <Button
-            android:id="@+id/btn_pin_widget"
+            android:id="@+id/btnUpdateWidget"
             android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:background="@drawable/bg_btn_primary"
-            android:text="Thêm Widget ra Màn hình chính"
+            android:layout_height="50dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:stateListAnimator="@null"
+            android:text="Cập nhật Widget"
             android:textAllCaps="false"
             android:textColor="#FFFFFF"
-            android:textSize="15sp"
+            android:textSize="16sp"
             android:textStyle="bold" />
     </LinearLayout>
 

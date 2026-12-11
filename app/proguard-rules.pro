@@ -1,2 +1,1 @@
 -keep class com.example.amlichwidget.** { *; }
--keep class androidx.core.content.FileProvider { *; }

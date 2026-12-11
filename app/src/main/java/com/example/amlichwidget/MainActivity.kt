@@ -1,19 +1,15 @@
 package com.example.amlichwidget
 
-import android.app.Activity
-import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
-import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
 import android.widget.Button
 import android.widget.FrameLayout
@@ -21,410 +17,430 @@ import android.widget.LinearLayout
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import java.util.Calendar
+import java.util.Locale
 
-class MainActivity : Activity() {
+class MainActivity : AppCompatActivity() {
 
-    private lateinit var currentStyle: WidgetStyle
-    private var isSyncingSwitches = false
-    private var isPinDialogOpen = false
-    private var latestRelease: ReleaseInfo? = null
+    private val prefs by lazy { getSharedPreferences("lunar_prefs", Context.MODE_PRIVATE) }
 
-    private lateinit var tvStatusBadge: TextView
-    private lateinit var previewStage: FrameLayout
-    private lateinit var previewWidgetBox: LinearLayout
+    private var wallpaperMode = "dark"       // dark | color | light
+    private var bgMode = "transparent"       // transparent | dark_25 | dark_55 | light_25 | light_60
+    private var colorMode = "white_gold"     // white_gold | white_minimal | black_red | teal_white
+    private var alignMode = "left"           // left | center | right
+    private var sizeMode = "medium"          // small | medium | large
+    private var onlyLunar = false
+
+    private lateinit var previewWallpaperContainer: FrameLayout
+    private lateinit var previewWidgetCard: LinearLayout
     private lateinit var tvPreviewSolar: TextView
     private lateinit var tvPreviewLunar: TextView
-    private lateinit var tvPreviewSub: TextView
-
-    private lateinit var wallPills: List<TextView>
-    private lateinit var bgPills: List<TextView>
-    private lateinit var colorPills: List<TextView>
-    private lateinit var alignPills: List<TextView>
-    private lateinit var sizePills: List<TextView>
-
-    private lateinit var swOnlyLunar: Switch
-    private lateinit var swSolarDate: Switch
-    private lateinit var swCanChi: Switch
-    private lateinit var swHoliday: Switch
-    private lateinit var swShadow: Switch
-
-    private lateinit var tvUpdateStatus: TextView
+    private lateinit var tvWidgetStatus: TextView
     private lateinit var btnCheckUpdate: Button
-    private lateinit var btnPrimaryAction: Button
+    private lateinit var switchOnlyLunar: Switch
 
-    private val pinReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context?, intent: Intent?) {
-            isPinDialogOpen = false
-            updateActionButtonState()
-        }
-    }
+    private lateinit var testButtons: Map<String, Button>
+    private lateinit var bgButtons: Map<String, Button>
+    private lateinit var colorButtons: Map<String, Button>
+    private lateinit var alignButtons: Map<String, Button>
+    private lateinit var sizeButtons: Map<String, Button>
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Xử lý Edge-to-Edge an toàn, tránh tràn lên thanh trạng thái (Status Bar)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.TRANSPARENT
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+        }
+
         setContentView(R.layout.activity_main)
 
-        currentStyle = WidgetPrefs.load(this)
+        setupWindowInsets()
+        bindViews()
+        styleStaticContainers()
+        loadSavedState()
+        bindListeners()
+        refreshAllUI()
 
-        tvStatusBadge = findViewById(R.id.tv_status_badge)
-        previewStage = findViewById(R.id.preview_stage)
-        previewWidgetBox = findViewById(R.id.preview_widget_box)
-        tvPreviewSolar = findViewById(R.id.tv_preview_solar)
-        tvPreviewLunar = findViewById(R.id.tv_preview_lunar)
-        tvPreviewSub = findViewById(R.id.tv_preview_sub)
-
-        wallPills = listOf(
-            findViewById(R.id.wall_dark),
-            findViewById(R.id.wall_gradient),
-            findViewById(R.id.wall_light)
-        )
-        wallPills.forEachIndexed { index, pill ->
-            pill.setOnClickListener { applyPreviewWallpaper(index) }
-        }
-        applyPreviewWallpaper(0)
-
-        bgPills = listOf(
-            findViewById(R.id.bg_0),
-            findViewById(R.id.bg_1),
-            findViewById(R.id.bg_2),
-            findViewById(R.id.bg_3),
-            findViewById(R.id.bg_4)
-        )
-        bgPills.forEachIndexed { index, pill ->
-            pill.setOnClickListener {
-                updateStyle(currentStyle.copy(bgMode = index))
-            }
-        }
-
-        colorPills = listOf(
-            findViewById(R.id.color_0),
-            findViewById(R.id.color_1),
-            findViewById(R.id.color_2),
-            findViewById(R.id.color_3)
-        )
-        colorPills.forEachIndexed { index, pill ->
-            pill.setOnClickListener {
-                updateStyle(currentStyle.copy(colorTheme = index))
-            }
-        }
-
-        alignPills = listOf(
-            findViewById(R.id.align_0),
-            findViewById(R.id.align_1),
-            findViewById(R.id.align_2)
-        )
-        alignPills.forEachIndexed { index, pill ->
-            pill.setOnClickListener {
-                updateStyle(currentStyle.copy(alignment = index))
-            }
-        }
-
-        sizePills = listOf(
-            findViewById(R.id.size_0),
-            findViewById(R.id.size_1),
-            findViewById(R.id.size_2)
-        )
-        sizePills.forEachIndexed { index, pill ->
-            pill.setOnClickListener {
-                updateStyle(currentStyle.copy(textSize = index))
-            }
-        }
-
-        swOnlyLunar = findViewById(R.id.sw_only_lunar)
-        swSolarDate = findViewById(R.id.sw_solar_date)
-        swCanChi = findViewById(R.id.sw_canchi)
-        swHoliday = findViewById(R.id.sw_holiday)
-        swShadow = findViewById(R.id.sw_shadow)
-
-        swOnlyLunar.setOnCheckedChangeListener { _, isChecked ->
-            if (isSyncingSwitches) return@setOnCheckedChangeListener
-            if (isChecked) {
-                updateStyle(currentStyle.copy(showSolarDate = false, showCanChi = false))
-            } else {
-                updateStyle(currentStyle.copy(showSolarDate = true, showCanChi = true))
-            }
-        }
-
-        swSolarDate.setOnCheckedChangeListener { _, isChecked ->
-            if (isSyncingSwitches) return@setOnCheckedChangeListener
-            updateStyle(currentStyle.copy(showSolarDate = isChecked))
-        }
-
-        swCanChi.setOnCheckedChangeListener { _, isChecked ->
-            if (isSyncingSwitches) return@setOnCheckedChangeListener
-            updateStyle(currentStyle.copy(showCanChi = isChecked))
-        }
-
-        swHoliday.setOnCheckedChangeListener { _, isChecked ->
-            if (isSyncingSwitches) return@setOnCheckedChangeListener
-            updateStyle(currentStyle.copy(showHoliday = isChecked))
-        }
-
-        swShadow.setOnCheckedChangeListener { _, isChecked ->
-            if (isSyncingSwitches) return@setOnCheckedChangeListener
-            updateStyle(currentStyle.copy(showShadow = isChecked))
-        }
-
-        tvUpdateStatus = findViewById(R.id.tv_update_status)
-        btnCheckUpdate = findViewById(R.id.btn_check_update)
-        tvUpdateStatus.text = "Phiên bản hiện tại: v${BuildConfig.VERSION_NAME} • Sẵn sàng cập nhật online"
-
-        btnCheckUpdate.setOnClickListener {
-            val pendingRelease = latestRelease
-            if (pendingRelease != null) {
-                startOnlineDownload(pendingRelease)
-            } else {
-                checkOnlineUpdate(silent = false)
-            }
-        }
-
-        btnPrimaryAction = findViewById(R.id.btn_pin_widget)
-        btnPrimaryAction.setOnClickListener {
-            if (hasActiveWidget()) {
-                WidgetPrefs.save(this, currentStyle)
-                refreshAllWidgets()
-                LunarWidgetProvider.scheduleMidnightUpdate(this)
-                updateActionButtonState()
-                Toast.makeText(this, "Đã cập nhật Widget trên màn hình chính!", Toast.LENGTH_SHORT).show()
-            } else {
-                requestSingleWidgetPin()
-            }
-        }
-
-        findViewById<Button>(R.id.btn_reset).setOnClickListener {
-            updateStyle(WidgetStyle())
-            Toast.makeText(this, "Đã khôi phục giao diện mặc định", Toast.LENGTH_SHORT).show()
-        }
-
-        val filter = IntentFilter(LunarWidgetProvider.ACTION_UI_STATE_CHANGED)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(pinReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
-        } else {
-            registerReceiver(pinReceiver, filter)
-        }
-
-        renderUI()
-        updateActionButtonState()
-        refreshAllWidgets()
+        // Đảm bảo lịch cập nhật 00:00 luôn được kích hoạt
         LunarWidgetProvider.scheduleMidnightUpdate(this)
-        checkOnlineUpdate(silent = true)
-    }
 
-    private fun checkOnlineUpdate(silent: Boolean) {
-        if (!silent) {
-            btnCheckUpdate.isEnabled = false
-            btnCheckUpdate.text = "Đang kiểm tra..."
-            tvUpdateStatus.text = "Đang kết nối GitHub để kiểm tra phiên bản mới..."
-        }
-        AppUpdater.checkForUpdate(this) { hasUpdate, release, message ->
-            btnCheckUpdate.isEnabled = true
-            if (hasUpdate && release != null) {
-                latestRelease = release
-                tvUpdateStatus.text = "$message (Bấm nút bên dưới để tải và cài đè)"
-                tvUpdateStatus.setTextColor(Color.parseColor("#4ADE80"))
-                btnCheckUpdate.text = "Tải & Cài đặt v${release.versionName}"
-                btnCheckUpdate.setBackgroundResource(R.drawable.bg_btn_update)
-            } else {
-                latestRelease = null
-                tvUpdateStatus.text = message
-                tvUpdateStatus.setTextColor(Color.parseColor("#B0B0B0"))
-                btnCheckUpdate.text = "Kiểm tra cập nhật online"
-                btnCheckUpdate.setBackgroundResource(R.drawable.bg_btn_secondary)
-                if (!silent) {
-                    Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
-    }
-
-    private fun startOnlineDownload(release: ReleaseInfo) {
-        btnCheckUpdate.isEnabled = false
-        btnCheckUpdate.text = "Đang tải... 0%"
-        AppUpdater.downloadAndInstall(
-            context = this,
-            release = release,
-            onProgress = { percent ->
-                if (percent < 100) {
-                    btnCheckUpdate.text = "Đang tải... $percent%"
-                } else {
-                    btnCheckUpdate.isEnabled = true
-                    btnCheckUpdate.text = "Cài đặt lại v${release.versionName}"
-                }
-            },
-            onError = { errMsg ->
-                btnCheckUpdate.isEnabled = true
-                btnCheckUpdate.text = "Thử tải lại v${release.versionName}"
-                Toast.makeText(this, errMsg, Toast.LENGTH_LONG).show()
-            }
-        )
-    }
-
-    override fun onDestroy() {
-        try {
-            unregisterReceiver(pinReceiver)
-        } catch (_: Exception) {
-        }
-        super.onDestroy()
+        // Tự động kiểm tra bản cập nhật mới từ GitHub Releases khi mở app
+        AppUpdater.checkForUpdates(this, silent = true)
     }
 
     override fun onResume() {
         super.onResume()
-        isPinDialogOpen = false
-        updateActionButtonState()
+        updateWidgetPinStatus()
     }
 
-    override fun onWindowFocusChanged(hasFocus: Boolean) {
-        super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) {
-            isPinDialogOpen = false
-            updateActionButtonState()
+    private fun setupWindowInsets() {
+        val headerContainer = findViewById<LinearLayout>(R.id.headerContainer)
+        val bottomBar = findViewById<LinearLayout>(R.id.bottomBar)
+        val rootLayout = findViewById<LinearLayout>(R.id.rootLayout)
+
+        ViewCompat.setOnApplyWindowInsetsListener(rootLayout) { _, windowInsets ->
+            val insets = windowInsets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            headerContainer.setPadding(
+                dp(16) + insets.left,
+                dp(12) + insets.top,
+                dp(16) + insets.right,
+                dp(10)
+            )
+            bottomBar.setPadding(
+                dp(16) + insets.left,
+                dp(10),
+                dp(16) + insets.right,
+                dp(14) + insets.bottom
+            )
+            windowInsets
         }
     }
 
-    private fun hasActiveWidget(): Boolean {
-        val manager = AppWidgetManager.getInstance(this)
-        val ids = manager.getAppWidgetIds(ComponentName(this, LunarWidgetProvider::class.java))
-        return ids.isNotEmpty()
+    private fun bindViews() {
+        previewWallpaperContainer = findViewById(R.id.previewWallpaperContainer)
+        previewWidgetCard = findViewById(R.id.previewWidgetCard)
+        tvPreviewSolar = findViewById(R.id.tvPreviewSolar)
+        tvPreviewLunar = findViewById(R.id.tvPreviewLunar)
+        tvWidgetStatus = findViewById(R.id.tvWidgetStatus)
+        btnCheckUpdate = findViewById(R.id.btnCheckUpdate)
+        switchOnlyLunar = findViewById(R.id.switchOnlyLunar)
+
+        btnCheckUpdate.text = "Cập nhật v${BuildConfig.VERSION_NAME}"
+
+        testButtons = mapOf(
+            "dark" to findViewById(R.id.btnTestDark),
+            "color" to findViewById(R.id.btnTestColor),
+            "light" to findViewById(R.id.btnTestLight)
+        )
+
+        bgButtons = mapOf(
+            "transparent" to findViewById(R.id.btnBgTransparent),
+            "dark_25" to findViewById(R.id.btnBgDark25),
+            "dark_55" to findViewById(R.id.btnBgDark55),
+            "light_25" to findViewById(R.id.btnBgLight25),
+            "light_60" to findViewById(R.id.btnBgLight60)
+        )
+
+        colorButtons = mapOf(
+            "white_gold" to findViewById(R.id.btnColorWhiteGold),
+            "white_minimal" to findViewById(R.id.btnColorWhiteMinimal),
+            "black_red" to findViewById(R.id.btnColorBlackRed),
+            "teal_white" to findViewById(R.id.btnColorTealWhite)
+        )
+
+        alignButtons = mapOf(
+            "left" to findViewById(R.id.btnAlignLeft),
+            "center" to findViewById(R.id.btnAlignCenter),
+            "right" to findViewById(R.id.btnAlignRight)
+        )
+
+        sizeButtons = mapOf(
+            "small" to findViewById(R.id.btnSizeSmall),
+            "medium" to findViewById(R.id.btnSizeMedium),
+            "large" to findViewById(R.id.btnSizeLarge)
+        )
     }
 
-    private fun requestSingleWidgetPin() {
-        if (hasActiveWidget()) {
-            updateActionButtonState()
-            refreshAllWidgets()
-            return
+    private fun styleStaticContainers() {
+        val cardIds = listOf(
+            R.id.cardBgMode,
+            R.id.cardColorMode,
+            R.id.cardLayoutMode,
+            R.id.cardDisplayOption
+        )
+        for (id in cardIds) {
+            findViewById<LinearLayout>(id).background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dp(14).toFloat()
+                setColor(Color.parseColor("#1C1D21"))
+                setStroke(dp(1), Color.parseColor("#2A2C32"))
+            }
         }
-        if (isPinDialogOpen) return
+
+        btnCheckUpdate.background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dp(10).toFloat()
+            setColor(Color.parseColor("#252830"))
+            setStroke(dp(1), Color.parseColor("#3B82F6"))
+        }
+
+        findViewById<Button>(R.id.btnUpdateWidget).background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dp(12).toFloat()
+            setColor(Color.parseColor("#1E6B38"))
+        }
+    }
+
+    private fun loadSavedState() {
+        wallpaperMode = prefs.getString("wallpaper_mode", "dark") ?: "dark"
+        bgMode = prefs.getString("bg_mode", "transparent") ?: "transparent"
+        colorMode = prefs.getString("color_mode", "white_gold") ?: "white_gold"
+        alignMode = prefs.getString("align_mode", "left") ?: "left"
+        sizeMode = prefs.getString("size_mode", "medium") ?: "medium"
+        onlyLunar = prefs.getBoolean("only_lunar", false)
+        switchOnlyLunar.isChecked = onlyLunar
+    }
+
+    private fun bindListeners() {
+        btnCheckUpdate.setOnClickListener {
+            Toast.makeText(this, "Đang kiểm tra bản cập nhật mới...", Toast.LENGTH_SHORT).show()
+            AppUpdater.checkForUpdates(this, silent = false)
+        }
+
+        // 1. Thử nền (đổi lớp hình nền giả lập của điện thoại phía sau widget)
+        testButtons.forEach { (key, button) ->
+            button.setOnClickListener {
+                wallpaperMode = key
+                prefs.edit().putString("wallpaper_mode", key).apply()
+                refreshAllUI()
+            }
+        }
+
+        // 2. Chế độ nền Widget
+        bgButtons.forEach { (key, button) ->
+            button.setOnClickListener {
+                bgMode = key
+                saveAndNotifyWidget()
+                refreshAllUI()
+            }
+        }
+
+        // 3. Bảng màu chữ
+        colorButtons.forEach { (key, button) ->
+            button.setOnClickListener {
+                colorMode = key
+                saveAndNotifyWidget()
+                refreshAllUI()
+            }
+        }
+
+        // 4. Căn lề
+        alignButtons.forEach { (key, button) ->
+            button.setOnClickListener {
+                alignMode = key
+                saveAndNotifyWidget()
+                refreshAllUI()
+            }
+        }
+
+        // 5. Kích thước chữ
+        sizeButtons.forEach { (key, button) ->
+            button.setOnClickListener {
+                sizeMode = key
+                saveAndNotifyWidget()
+                refreshAllUI()
+            }
+        }
+
+        // 6. Tùy chọn chỉ hiển thị dd/mm Âm lịch
+        switchOnlyLunar.setOnCheckedChangeListener { _, isChecked ->
+            onlyLunar = isChecked
+            saveAndNotifyWidget()
+            refreshAllUI()
+        }
+
+        // 7. Bấm trạng thái góc trên để ghim nhanh nếu chưa bật widget
+        tvWidgetStatus.setOnClickListener {
+            requestPinWidgetIfSupported()
+        }
+
+        // 8. Nút Cập nhật Widget thủ công
+        findViewById<Button>(R.id.btnUpdateWidget).setOnClickListener {
+            saveAndNotifyWidget()
+            Toast.makeText(this, "Đã lưu và cập nhật Widget!", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun refreshAllUI() {
+        updateButtonGroupStyles(testButtons, wallpaperMode)
+        updateButtonGroupStyles(bgButtons, bgMode)
+        updateButtonGroupStyles(colorButtons, colorMode)
+        updateButtonGroupStyles(alignButtons, alignMode)
+        updateButtonGroupStyles(sizeButtons, sizeMode)
+
+        applyWallpaperPreview()
+        updateWidgetPreview()
+        updateWidgetPinStatus()
+    }
+
+    private fun updateButtonGroupStyles(group: Map<String, Button>, selectedKey: String) {
+        group.forEach { (key, button) ->
+            val isSelected = key == selectedKey
+            button.background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dp(10).toFloat()
+                if (isSelected) {
+                    setColor(Color.parseColor("#7F1D1D"))
+                    setStroke(dp(1) + 1, Color.parseColor("#EAB308"))
+                } else {
+                    setColor(Color.parseColor("#282A30"))
+                    setStroke(dp(1), Color.parseColor("#383B42"))
+                }
+            }
+            button.setTextColor(
+                if (isSelected) Color.parseColor("#FFFFFF") else Color.parseColor("#CBD5E1")
+            )
+        }
+    }
+
+    private fun applyWallpaperPreview() {
+        val gradientColors = when (wallpaperMode) {
+            "color" -> intArrayOf(
+                Color.parseColor("#312E81"),
+                Color.parseColor("#BE185D"),
+                Color.parseColor("#D97706")
+            )
+            "light" -> intArrayOf(
+                Color.parseColor("#BAE6FD"),
+                Color.parseColor("#F8FAFC"),
+                Color.parseColor("#FEF3C7")
+            )
+            else -> intArrayOf(
+                Color.parseColor("#0B1120"),
+                Color.parseColor("#1E293B")
+            )
+        }
+
+        val borderColor = if (wallpaperMode == "light") "#94A3B8" else "#3B82F6"
+
+        previewWallpaperContainer.background = GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            gradientColors
+        ).apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dp(16).toFloat()
+            setStroke(dp(1), Color.parseColor(borderColor))
+        }
+    }
+
+    private fun updateWidgetPreview() {
+        val widgetBgColor = when (bgMode) {
+            "dark_25" -> Color.argb(64, 15, 23, 42)
+            "dark_55" -> Color.argb(140, 15, 23, 42)
+            "light_25" -> Color.argb(64, 255, 255, 255)
+            "light_60" -> Color.argb(153, 255, 255, 255)
+            else -> Color.TRANSPARENT
+        }
+
+        val guideStrokeColor = if (wallpaperMode == "light" || bgMode.startsWith("light")) {
+            Color.argb(55, 15, 23, 42)
+        } else {
+            Color.argb(55, 255, 255, 255)
+        }
+
+        previewWidgetCard.background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dp(12).toFloat()
+            setColor(widgetBgColor)
+            setStroke(dp(1), guideStrokeColor)
+        }
+
+        val (solarColor, lunarColor) = when (colorMode) {
+            "white_minimal" -> Pair("#E2E8F0", "#FFFFFF")
+            "black_red" -> Pair("#1E293B", "#B91C1C")
+            "teal_white" -> Pair("#5EEAD4", "#FFFFFF")
+            else -> Pair("#CBD5E1", "#FACC15")
+        }
+        tvPreviewSolar.setTextColor(Color.parseColor(solarColor))
+        tvPreviewLunar.setTextColor(Color.parseColor(lunarColor))
+
+        val horizontalGravity = when (alignMode) {
+            "center" -> Gravity.CENTER_HORIZONTAL
+            "right" -> Gravity.END
+            else -> Gravity.START
+        }
+        previewWidgetCard.gravity = Gravity.CENTER_VERTICAL or horizontalGravity
+        tvPreviewSolar.gravity = horizontalGravity
+        tvPreviewLunar.gravity = horizontalGravity
+
+        val (solarSp, lunarSp) = when (sizeMode) {
+            "small" -> Pair(12f, 21f)
+            "large" -> Pair(16f, 30f)
+            else -> Pair(14f, 26f)
+        }
+        tvPreviewSolar.setTextSize(TypedValue.COMPLEX_UNIT_SP, solarSp)
+        tvPreviewLunar.setTextSize(TypedValue.COMPLEX_UNIT_SP, lunarSp)
+
+        val cal = Calendar.getInstance()
+        val dayOfWeek = when (cal.get(Calendar.DAY_OF_WEEK)) {
+            Calendar.SUNDAY -> "Chủ Nhật"
+            Calendar.MONDAY -> "Thứ Hai"
+            Calendar.TUESDAY -> "Thứ Ba"
+            Calendar.WEDNESDAY -> "Thứ Tư"
+            Calendar.THURSDAY -> "Thứ Năm"
+            Calendar.FRIDAY -> "Thứ Sáu"
+            else -> "Thứ Bảy"
+        }
+        val d = cal.get(Calendar.DAY_OF_MONTH)
+        val m = cal.get(Calendar.MONTH) + 1
+        val y = cal.get(Calendar.YEAR)
+
+        tvPreviewSolar.visibility = if (onlyLunar) View.GONE else View.VISIBLE
+        tvPreviewSolar.text = String.format(Locale.getDefault(), "%s, %02d/%02d/%04d", dayOfWeek, d, m, y)
+
+        val lunar = LunarCalendar.solarToLunar(d, m, y)
+        val leapSuffix = if (lunar[3] == 1) " (Nhuận)" else ""
+        tvPreviewLunar.text = String.format(Locale.getDefault(), "%02d/%02d Âm lịch%s", lunar[0], lunar[1], leapSuffix)
+    }
+
+    private fun saveAndNotifyWidget() {
+        prefs.edit()
+            .putString("bg_mode", bgMode)
+            .putString("color_mode", colorMode)
+            .putString("align_mode", alignMode)
+            .putString("size_mode", sizeMode)
+            .putBoolean("only_lunar", onlyLunar)
+            .apply()
 
         val appWidgetManager = AppWidgetManager.getInstance(this)
-        val myProvider = ComponentName(this, LunarWidgetProvider::class.java)
+        val widgetComponent = ComponentName(this, LunarWidgetProvider::class.java)
+        val appWidgetIds = appWidgetManager.getAppWidgetIds(widgetComponent)
 
-        if (appWidgetManager.isRequestPinAppWidgetSupported) {
-            isPinDialogOpen = true
-            btnPrimaryAction.isEnabled = false
-            btnPrimaryAction.text = "Đang thêm Widget..."
-
-            val callbackIntent = Intent(this, LunarWidgetProvider::class.java).apply {
-                action = LunarWidgetProvider.ACTION_WIDGET_PINNED
-            }
-            val successCallback = PendingIntent.getBroadcast(
-                this,
-                2001,
-                callbackIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-
-            appWidgetManager.requestPinAppWidget(myProvider, null, successCallback)
-
-            Handler(Looper.getMainLooper()).postDelayed({
-                isPinDialogOpen = false
-                updateActionButtonState()
-            }, 2000)
-        } else {
-            Toast.makeText(
-                this,
-                "Nhấn giữ màn hình chính > Tiện ích (Widgets) > Âm Lịch Widget",
-                Toast.LENGTH_LONG
-            ).show()
-        }
-    }
-
-    private fun updateActionButtonState() {
-        if (isPinDialogOpen) return
-        btnPrimaryAction.isEnabled = true
-        if (hasActiveWidget()) {
-            btnPrimaryAction.text = "Cập nhật Widget"
-            btnPrimaryAction.setBackgroundResource(R.drawable.bg_btn_update)
-            tvStatusBadge.text = "● Đang bật trên màn hình"
-            tvStatusBadge.setTextColor(Color.parseColor("#4ADE80"))
-        } else {
-            btnPrimaryAction.text = "Thêm Widget ra Màn hình chính"
-            btnPrimaryAction.setBackgroundResource(R.drawable.bg_btn_primary)
-            tvStatusBadge.text = "○ Chưa thêm ra màn hình"
-            tvStatusBadge.setTextColor(Color.parseColor("#8E95A5"))
-        }
-    }
-
-    private fun updateStyle(newStyle: WidgetStyle) {
-        currentStyle = newStyle
-        WidgetPrefs.save(this, newStyle)
-        renderUI()
-        refreshAllWidgets()
-    }
-
-    private fun applyPreviewWallpaper(mode: Int) {
-        wallPills.forEachIndexed { i, tv -> stylePill(tv, i == mode) }
-        when (mode) {
-            1 -> previewStage.setBackgroundResource(R.drawable.bg_preview_gradient)
-            2 -> previewStage.setBackgroundResource(R.drawable.bg_preview_light)
-            else -> previewStage.setBackgroundResource(R.drawable.bg_preview_dark)
-        }
-    }
-
-    private fun renderUI() {
-        bgPills.forEachIndexed { i, tv -> stylePill(tv, i == currentStyle.bgMode) }
-        colorPills.forEachIndexed { i, tv -> stylePill(tv, i == currentStyle.colorTheme) }
-        alignPills.forEachIndexed { i, tv -> stylePill(tv, i == currentStyle.alignment) }
-        sizePills.forEachIndexed { i, tv -> stylePill(tv, i == currentStyle.textSize) }
-
-        isSyncingSwitches = true
-        swOnlyLunar.isChecked = currentStyle.isOnlyLunarDate
-        swSolarDate.isChecked = currentStyle.showSolarDate
-        swCanChi.isChecked = currentStyle.showCanChi
-        swHoliday.isChecked = currentStyle.showHoliday
-        swShadow.isChecked = currentStyle.showShadow
-        isSyncingSwitches = false
-
-        val (solarText, lunarMain, lunarSub) = LunarCalendar.getTodayInfo(currentStyle.showHoliday)
-        tvPreviewSolar.text = solarText
-        tvPreviewLunar.text = lunarMain
-        tvPreviewSub.text = lunarSub
-
-        previewWidgetBox.setBackgroundResource(currentStyle.getBackgroundRes())
-
-        val (solarColor, lunarColor, subColor) = currentStyle.getColors()
-        tvPreviewSolar.setTextColor(solarColor)
-        tvPreviewLunar.setTextColor(lunarColor)
-        tvPreviewSub.setTextColor(subColor)
-
-        val (solarSize, lunarSize, subSize) = currentStyle.getTextSizesSp()
-        tvPreviewSolar.setTextSize(TypedValue.COMPLEX_UNIT_SP, solarSize)
-        tvPreviewLunar.setTextSize(TypedValue.COMPLEX_UNIT_SP, lunarSize)
-        tvPreviewSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, subSize)
-
-        val containerGravity = currentStyle.getContainerGravity()
-        val textGravity = currentStyle.getHorizontalGravity()
-        previewWidgetBox.gravity = containerGravity
-        tvPreviewSolar.gravity = textGravity
-        tvPreviewLunar.gravity = textGravity
-        tvPreviewSub.gravity = textGravity
-
-        if (currentStyle.showShadow) {
-            tvPreviewSolar.setShadowLayer(4f, 1f, 1f, Color.parseColor("#CC000000"))
-            tvPreviewLunar.setShadowLayer(5f, 1f, 2f, Color.parseColor("#CC000000"))
-            tvPreviewSub.setShadowLayer(4f, 1f, 1f, Color.parseColor("#CC000000"))
-        } else {
-            tvPreviewSolar.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
-            tvPreviewLunar.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
-            tvPreviewSub.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
-        }
-
-        tvPreviewSolar.visibility = if (currentStyle.showSolarDate) View.VISIBLE else View.GONE
-        tvPreviewSub.visibility = if (currentStyle.showCanChi) View.VISIBLE else View.GONE
-    }
-
-    private fun stylePill(tv: TextView, selected: Boolean) {
-        if (selected) {
-            tv.setBackgroundResource(R.drawable.bg_pill_selected)
-            tv.setTextColor(Color.parseColor("#FFFFFF"))
-        } else {
-            tv.setBackgroundResource(R.drawable.bg_pill_normal)
-            tv.setTextColor(Color.parseColor("#B0B0B0"))
-        }
-    }
-
-    private fun refreshAllWidgets() {
         val intent = Intent(this, LunarWidgetProvider::class.java).apply {
             action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+            putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, appWidgetIds)
         }
         sendBroadcast(intent)
+    }
+
+    private fun updateWidgetPinStatus() {
+        val appWidgetManager = AppWidgetManager.getInstance(this)
+        val ids = appWidgetManager.getAppWidgetIds(ComponentName(this, LunarWidgetProvider::class.java))
+        if (ids.isNotEmpty()) {
+            tvWidgetStatus.text = "• Đang bật trên màn hình"
+            tvWidgetStatus.setTextColor(Color.parseColor("#4ADE80"))
+        } else {
+            tvWidgetStatus.text = "+ Chạm để ghim Widget"
+            tvWidgetStatus.setTextColor(Color.parseColor("#FACC15"))
+        }
+    }
+
+    private fun requestPinWidgetIfSupported() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val appWidgetManager = AppWidgetManager.getInstance(this)
+            val provider = ComponentName(this, LunarWidgetProvider::class.java)
+            if (appWidgetManager.isRequestPinAppWidgetSupported) {
+                appWidgetManager.requestPinAppWidget(provider, null, null)
+            }
+        }
+    }
+
+    private fun dp(value: Int): Int {
+        return TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_DIP,
+            value.toFloat(),
+            resources.displayMetrics
+        ).toInt()
     }
 }
